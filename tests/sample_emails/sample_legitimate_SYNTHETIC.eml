@@ -1,0 +1,19 @@
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example-university.edu;
+       spf=pass smtp.mailfrom=example-university.edu;
+       dmarc=pass (p=REJECT) header.from=example-university.edu
+From: "Dr. Sara Khan" <sara.khan@example-university.edu>
+To: you@example.com
+Subject: Meeting notes from Tuesday
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <synthetic-legit-001@example-university.edu>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hi,
+
+Here are the notes from Tuesday. The project report is due next Friday.
+The shared folder is at https://example-university.edu/projects/ai-agent .
+
+Thanks,
+Sara
