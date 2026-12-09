@@ -1,0 +1,192 @@
+{
+    "dataset": "rasheq/scam-shield-sms",
+    "training_records": 44130,
+    "validation_records": 2126,
+    "test_records": 2126,
+    "classes": [
+        "safe",
+        "spam",
+        "scam"
+    ],
+    "comparison": {
+        "logistic_regression": {
+            "accuracy": 0.9148635936030104,
+            "macro_f1": 0.8972122729258537,
+            "weighted_f1": 0.9151832312530164
+        },
+        "linear_svm": {
+            "accuracy": 0.9247412982126059,
+            "macro_f1": 0.9055286101429312,
+            "weighted_f1": 0.9243601629725188
+        }
+    },
+    "selected_candidate": "linear_svm",
+    "selection_metric": "validation_macro_f1",
+    "validation_results": {
+        "logistic_regression": {
+            "accuracy": 0.9148635936030104,
+            "macro_f1": 0.8972122729258537,
+            "weighted_f1": 0.9151832312530164,
+            "classification_report": {
+                "safe": {
+                    "precision": 0.8746835443037975,
+                    "recall": 0.9363143631436315,
+                    "f1-score": 0.9044502617801047,
+                    "support": 738.0
+                },
+                "spam": {
+                    "precision": 0.8571428571428571,
+                    "recall": 0.8464730290456431,
+                    "f1-score": 0.8517745302713987,
+                    "support": 241.0
+                },
+                "scam": {
+                    "precision": 0.9562841530054644,
+                    "recall": 0.9154315605928509,
+                    "f1-score": 0.9354120267260579,
+                    "support": 1147.0
+                },
+                "accuracy": 0.9148635936030104,
+                "macro avg": {
+                    "precision": 0.8960368514840397,
+                    "recall": 0.899406317594042,
+                    "f1-score": 0.8972122729258537,
+                    "support": 2126.0
+                },
+                "weighted avg": {
+                    "precision": 0.9167195709148159,
+                    "recall": 0.9148635936030104,
+                    "f1-score": 0.9151832312530163,
+                    "support": 2126.0
+                }
+            },
+            "confusion_matrix": [
+                [
+                    691,
+                    15,
+                    32
+                ],
+                [
+                    21,
+                    204,
+                    16
+                ],
+                [
+                    78,
+                    19,
+                    1050
+                ]
+            ]
+        },
+        "linear_svm": {
+            "accuracy": 0.9247412982126059,
+            "macro_f1": 0.9055286101429312,
+            "weighted_f1": 0.9243601629725188,
+            "classification_report": {
+                "safe": {
+                    "precision": 0.8916129032258064,
+                    "recall": 0.9363143631436315,
+                    "f1-score": 0.913417052214144,
+                    "support": 738.0
+                },
+                "spam": {
+                    "precision": 0.9234449760765551,
+                    "recall": 0.8008298755186722,
+                    "f1-score": 0.8577777777777778,
+                    "support": 241.0
+                },
+                "scam": {
+                    "precision": 0.9474605954465849,
+                    "recall": 0.9433304272013949,
+                    "f1-score": 0.945391000436872,
+                    "support": 1147.0
+                },
+                "accuracy": 0.9247412982126059,
+                "macro avg": {
+                    "precision": 0.9208394915829822,
+                    "recall": 0.8934915552878996,
+                    "f1-score": 0.9055286101429312,
+                    "support": 2126.0
+                },
+                "weighted avg": {
+                    "precision": 0.9253517708336443,
+                    "recall": 0.9247412982126059,
+                    "f1-score": 0.9243601629725188,
+                    "support": 2126.0
+                }
+            },
+            "confusion_matrix": [
+                [
+                    691,
+                    9,
+                    38
+                ],
+                [
+                    26,
+                    193,
+                    22
+                ],
+                [
+                    58,
+                    7,
+                    1082
+                ]
+            ]
+        }
+    },
+    "test_results": {
+        "accuracy": 0.9327375352775165,
+        "macro_f1": 0.9094553895116814,
+        "weighted_f1": 0.9321021751791505,
+        "classification_report": {
+            "safe": {
+                "precision": 0.9257294429708223,
+                "recall": 0.9432432432432433,
+                "f1-score": 0.9344042838018741,
+                "support": 740.0
+            },
+            "spam": {
+                "precision": 0.9009433962264151,
+                "recall": 0.7958333333333333,
+                "f1-score": 0.8451327433628318,
+                "support": 240.0
+            },
+            "scam": {
+                "precision": 0.9431034482758621,
+                "recall": 0.9546247818499127,
+                "f1-score": 0.9488291413703382,
+                "support": 1146.0
+            },
+            "accuracy": 0.9327375352775165,
+            "macro avg": {
+                "precision": 0.9232587624910331,
+                "recall": 0.8979004528088298,
+                "f1-score": 0.9094553895116814,
+                "support": 2126.0
+            },
+            "weighted avg": {
+                "precision": 0.9322966860850829,
+                "recall": 0.9327375352775165,
+                "f1-score": 0.9321021751791506,
+                "support": 2126.0
+            }
+        },
+        "confusion_matrix": [
+            [
+                698,
+                10,
+                32
+            ],
+            [
+                15,
+                191,
+                34
+            ],
+            [
+                41,
+                11,
+                1094
+            ]
+        ]
+    }
+}

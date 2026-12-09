@@ -1,0 +1,37 @@
+{
+  "baseline": {
+    "accuracy": 0.9955814249904406,
+    "macro_f1": 0.9954811016724432,
+    "phishing_recall": 0.9911460405889375,
+    "legitimate_recall": 0.9988876529477196,
+    "confusion_matrix": [
+      [
+        19926,
+        178
+      ],
+      [
+        30,
+        26940
+      ]
+    ]
+  },
+  "candidate": {
+    "accuracy": 0.9963886646556486,
+    "macro_f1": 0.9963071947836717,
+    "phishing_recall": 0.9926382809391165,
+    "legitimate_recall": 0.9991842788283277,
+    "confusion_matrix": [
+      [
+        19956,
+        148
+      ],
+      [
+        22,
+        26948
+      ]
+    ]
+  },
+  "candidate_path": "C:\\Users\\Dell\\Documents\\AI_Phishing_Detection_Agent\\models\\phishing_model_improved.joblib",
+  "promoted": true,
+  "promotion_rule": "candidate accuracy and both class recalls must not be worse"
+}

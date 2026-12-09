@@ -1,0 +1,109 @@
+{
+  "baseline_validation": {
+    "accuracy": 0.9247412982126059,
+    "macro_f1": 0.9055286101429312,
+    "weighted_f1": 0.9243601629725188,
+    "confusion_matrix": [
+      [
+        691,
+        9,
+        38
+      ],
+      [
+        26,
+        193,
+        22
+      ],
+      [
+        58,
+        7,
+        1082
+      ]
+    ]
+  },
+  "baseline_test": {
+    "accuracy": 0.9327375352775165,
+    "macro_f1": 0.9094553895116814,
+    "weighted_f1": 0.9321021751791505,
+    "confusion_matrix": [
+      [
+        698,
+        10,
+        32
+      ],
+      [
+        15,
+        191,
+        34
+      ],
+      [
+        41,
+        11,
+        1094
+      ]
+    ]
+  },
+  "candidate_validation": {
+    "accuracy": 0.9388523047977423,
+    "macro_f1": 0.9223321751145027,
+    "weighted_f1": 0.9384108036013186,
+    "confusion_matrix": [
+      [
+        698,
+        5,
+        35
+      ],
+      [
+        16,
+        199,
+        26
+      ],
+      [
+        40,
+        8,
+        1099
+      ]
+    ]
+  },
+  "candidate_test": {
+    "accuracy": 0.940733772342427,
+    "macro_f1": 0.9195605892413713,
+    "weighted_f1": 0.9400745963962749,
+    "confusion_matrix": [
+      [
+        706,
+        4,
+        30
+      ],
+      [
+        14,
+        193,
+        33
+      ],
+      [
+        33,
+        12,
+        1101
+      ]
+    ]
+  },
+  "selected_C": 1.0,
+  "candidate_path": "C:\\Users\\Dell\\Documents\\AI_Phishing_Detection_Agent\\models\\message_candidates\\improved_linear_svm.joblib",
+  "promoted": false,
+  "promotion_rule": "validation/test macro-F1 and test accuracy must not be worse, and focused smoke predictions must match the baseline",
+  "smoke_samples": [
+    "Hello, how are you?",
+    "Your package has been delivered. Thank you.",
+    "URGENT: verify your password now"
+  ],
+  "baseline_smoke_predictions": [
+    "scam",
+    "safe",
+    "scam"
+  ],
+  "candidate_smoke_predictions": [
+    "scam",
+    "scam",
+    "scam"
+  ]
+}
