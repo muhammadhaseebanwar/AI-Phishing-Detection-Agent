@@ -15,7 +15,7 @@ from feature_extraction import extract_features_from_urls
 
 TRAIN_PATH = Path("data/processed/train.csv")
 TEST_PATH = Path("data/processed/test.csv")
-MODEL_PATH = Path("models/phishing_model.pkl")
+MODEL_PATH = Path("models/phishing_model_legacy.pkl")
 
 
 def train_model():

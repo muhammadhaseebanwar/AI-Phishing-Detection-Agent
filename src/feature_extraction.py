@@ -15,7 +15,21 @@ SUSPICIOUS_WORDS = [
 def extract_url_features(url):
     url = str(url).strip()
 
-    parsed = urlparse(url if "://" in url else "//" + url)
+    if url.startswith("//"):
+        parse_url = "https:" + url
+    elif "://" not in url:
+        try:
+            bare_address = ipaddress.ip_address(url)
+            if bare_address.version == 6:
+                parse_url = "https://[" + url + "]"
+            else:
+                parse_url = "https://" + url
+        except ValueError:
+            parse_url = "https://" + url
+    else:
+        parse_url = url
+
+    parsed = urlparse(parse_url)
     hostname = parsed.hostname or ""
     path = parsed.path or ""
 
@@ -24,6 +38,11 @@ def extract_url_features(url):
         has_ip = 1
     except ValueError:
         has_ip = 0
+
+    try:
+        has_port = int(parsed.port is not None)
+    except ValueError:
+        has_port = 0
 
     features = {
         "url_length": len(url),
@@ -43,7 +62,7 @@ def extract_url_features(url):
         "has_https": int(parsed.scheme.lower() == "https"),
         "has_ip": has_ip,
         "has_punycode": int("xn--" in hostname.lower()),
-        "has_port": int(parsed.port is not None) if parsed.port else 0,
+        "has_port": has_port,
         "has_suspicious_word": int(
             any(word in url.lower() for word in SUSPICIOUS_WORDS)
         ),
@@ -77,7 +96,20 @@ def extract_improved_url_features(urls):
     for url in urls:
         row = extract_url_features(url)
         text = str(url).strip()
-        parsed = urlparse(text if "://" in text else "//" + text)
+        if text.startswith("//"):
+            parse_url = "https:" + text
+        elif "://" not in text:
+            try:
+                bare_address = ipaddress.ip_address(text)
+                if bare_address.version == 6:
+                    parse_url = "https://[" + text + "]"
+                else:
+                    parse_url = "https://" + text
+            except ValueError:
+                parse_url = "https://" + text
+        else:
+            parse_url = text
+        parsed = urlparse(parse_url)
         hostname = (parsed.hostname or "").lower().strip(".")
         labels = hostname.split(".") if hostname else []
 
@@ -87,7 +119,11 @@ def extract_improved_url_features(urls):
         )
         row["label_count"] = len(labels)
         row["max_label_length"] = max([len(label) for label in labels], default=0)
-        row["has_ip"] = int(bool(re.search(r"(?:\d+\.){3}\d+", hostname)))
+        try:
+            ipaddress.ip_address(hostname)
+            row["has_ip"] = 1
+        except ValueError:
+            row["has_ip"] = 0
         row["suspicious_tld"] = int(
             any(hostname.endswith(tld) for tld in suspicious_tlds)
         )
