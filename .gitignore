@@ -2,16 +2,46 @@
 .env
 .env.*
 !.env.example
+data/gmail_credentials.json
+data/gmail_token.json
+data/scan_history.json
+data/corrections.json
+*oauth*credentials*.json
+*oauth*token*.json
+*client_secret*.json
+*private*oauth*.json
+*private*oauth*/*
+*oauth*backup*/*
+*token*backup*/*
+*token*export*.json
+tokens/
+oauth-backups/
+oauth_exports/
 
 # Python virtual environments
 venv/
 venv312/
 .venv/
+env/
 
 # Python cache
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+*.egg-info/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+~$*
+.coverage
+htmlcov/
 
 # Logs
 *.log

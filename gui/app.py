@@ -847,6 +847,7 @@ class PhishingApp:
                 input_type=self.current_entry.get("type", "unknown"),
                 original_prediction=self.current_entry.get("prediction", "UNKNOWN"),
                 corrected_label=corrected_label,
+                original_risk_score=self.current_entry.get("score"),
                 evidence={
                     "indicators": self.current_entry.get("indicators", []),
                     "reply_recommendation": self.current_entry.get("reply_recommendation"),
@@ -923,11 +924,17 @@ class PhishingApp:
         explanation = result_explanation(prediction)
 
         if entry.get("type") == "url":
-            name = "SAFE" if prediction in ("LEGITIMATE", "LIKELY LEGITIMATE") else ("PHISHING" if prediction == "PHISHING" else "REVIEW")
+            if prediction == "UNAVAILABLE":
+                name = "UNAVAILABLE"
+            else:
+                name = "SAFE" if prediction in ("LEGITIMATE", "LIKELY LEGITIMATE") else ("PHISHING" if prediction == "PHISHING" else "REVIEW")
             self.set_url_result(name + "  •  " + score_text, explanation, details, result_color(name))
             self.show_page("url")
         elif entry.get("type") == "message":
-            name = "SAFE" if prediction in ("LIKELY LEGITIMATE", "LEGITIMATE") else ("SCAM" if prediction in ("SCAM", "SPAM") else "REVIEW")
+            if prediction == "UNAVAILABLE":
+                name = "UNAVAILABLE"
+            else:
+                name = "SAFE" if prediction in ("LIKELY LEGITIMATE", "LEGITIMATE") else ("SCAM" if prediction in ("SCAM", "SPAM") else "REVIEW")
             self.set_message_result(name + "  •  " + score_text, explanation, details, result_color(name))
             self.show_page("message")
         else:
@@ -963,6 +970,8 @@ def time_ns():
 
 def result_color(name):
     name = str(name).upper()
+    if name == "UNAVAILABLE":
+        return ORANGE
     if name in ("SAFE", "YES", "LEGITIMATE", "LIKELY LEGITIMATE"):
         return GREEN
     if name in ("PHISHING", "SCAM", "SPAM", "NO", "THREAT", "EXTORTION", "FINANCIAL_SCAM"):

@@ -34,6 +34,7 @@ Run from the project root:
     python src\\email_security\\email_detector.py --folder path\\to\\folder_with_eml_files
 """
 
+import pickle
 import sys
 from pathlib import Path
 
@@ -61,6 +62,7 @@ STRONG_DECEPTION_IDS = {
 }
 
 TEXT_REASON_TEXT = {
+    "text_model_unavailable": "The email text model is unavailable; no text-based ML label was produced.",
     "phishing_confident": "The text model is confident this reads like phishing.",
     "possible_phishing": "The text model sees some phishing-like wording (not confident).",
     "legitimate_confident": "The text model is very confident the wording looks like normal mail.",
@@ -71,6 +73,10 @@ TEXT_REASON_TEXT = {
 }
 
 _ARTIFACT_CACHE = {}
+
+
+class EmailModelUnavailableError(ValueError):
+    pass
 
 
 # ------------------------------------------------------------------
@@ -85,7 +91,12 @@ def load_artifact(path=None):
     if not path.exists():
         raise FileNotFoundError(
             "Email model not found: {}\nRun: python src\\email_security\\train_v4.py".format(path))
-    artifact = joblib.load(path)
+    try:
+        artifact = joblib.load(path)
+    except (EOFError, pickle.UnpicklingError, OSError) as error:
+        raise EmailModelUnavailableError(
+            "Email text model could not be loaded safely: {}".format(type(error).__name__)
+        ) from error
     validate_artifact(artifact)
     _ARTIFACT_CACHE[str(path)] = artifact
     return artifact
@@ -94,15 +105,21 @@ def load_artifact(path=None):
 def validate_artifact(artifact):
     for key in ("model", "thresholds", "classes"):
         if key not in artifact:
-            raise ValueError("Email model file is missing '{}'. Re-run train_v4.py.".format(key))
+            raise EmailModelUnavailableError(
+                "Email model file is missing '{}'. Re-run train_v4.py.".format(key)
+            )
     if list(artifact["classes"]) != list(tm.CLASSES):
-        raise ValueError("Email model classes {} do not match {}.".format(artifact["classes"], tm.CLASSES))
+        raise EmailModelUnavailableError(
+            "Email model classes {} do not match {}.".format(artifact["classes"], tm.CLASSES)
+        )
     for key in ("PHISHING", "PHISH_REVIEW_FLOOR", "LEGITIMATE", "SPAM"):
         if key not in artifact["thresholds"]:
-            raise ValueError("Email model thresholds are missing '{}'.".format(key))
+            raise EmailModelUnavailableError(
+                "Email model thresholds are missing '{}'.".format(key)
+            )
     version = artifact.get("cleaning_version")
     if version is not None and version != CLEANING_VERSION:
-        raise ValueError(
+        raise EmailModelUnavailableError(
             "Model was trained with text cleaning '{}' but the code now uses '{}'. "
             "Re-run train_v4.py so training and use match.".format(version, CLEANING_VERSION))
 
@@ -202,16 +219,35 @@ def detect_email(parsed, known_contacts=None, artifact=None, url_checker="defaul
     artifact: loaded model (default: load models/email_text_v4.joblib).
     url_checker: function(url) -> dict, None to skip, or 'default' for the project URL detector.
     """
-    artifact = artifact or load_artifact()
+    text_model_unavailable = False
+    text_model_error = None
+    try:
+        artifact = artifact or load_artifact()
+    except (FileNotFoundError, EmailModelUnavailableError) as error:
+        artifact = None
+        text_model_unavailable = True
+        text_model_error = str(error)
+
     if url_checker == "default":
         url_checker = _default_url_checker()
 
-    text = classify_text(parsed, artifact)
+    if text_model_unavailable:
+        text = {
+            "label": tm.NEEDS_REVIEW,
+            "reason": "text_model_unavailable",
+            "probabilities": None,
+        }
+    else:
+        text = classify_text(parsed, artifact)
     evidence = email_evidence.analyze_evidence(parsed, known_contacts)
     url_results, url_status = check_urls(parsed["links"], url_checker)
     flagged = [r for r in url_results if r["prediction"] == "PHISHING"]
 
     label, reason = fuse(text["label"], text["reason"], evidence, bool(flagged))
+
+    if text_model_unavailable:
+        label = tm.NEEDS_REVIEW
+        reason = "text_model_unavailable"
 
     indicators = []
     indicators.append(TEXT_REASON_TEXT.get(text["reason"], text["reason"]))
@@ -220,6 +256,22 @@ def detect_email(parsed, known_contacts=None, artifact=None, url_checker="defaul
             indicators.append("[{}] {}".format(finding["severity"], finding["message"]))
     for r in flagged:
         indicators.append("[MEDIUM] The URL model flagged this link: {} (a weak signal).".format(r["url"]))
+    if text_model_unavailable:
+        indicators.append(
+            "[HIGH] Email text model unavailable: {} No text-based ML label was produced.".format(
+                text_model_error or "the production model could not be loaded"
+            )
+        )
+    unavailable_url_results = [
+        r for r in url_results
+        if r["prediction"] in ("UNAVAILABLE", "UNANALYZED")
+    ]
+    if unavailable_url_results:
+        indicators.append(
+            "[LOW] The URL model was unavailable for {} link(s); URL evidence was not scored.".format(
+                len(unavailable_url_results)
+            )
+        )
     if url_status == "unavailable" and parsed["links"]:
         indicators.append("[LOW] The URL model was not available, so links were not scored.")
 
@@ -230,6 +282,8 @@ def detect_email(parsed, known_contacts=None, artifact=None, url_checker="defaul
         "text_label": text["label"],
         "text_reason": text["reason"],
         "text_probabilities": text["probabilities"],
+        "text_model_status": "unavailable" if text_model_unavailable else "ready",
+        "text_model_error": text_model_error,
         "evidence": evidence,
         "url_analysis": url_results,
         "url_model_status": url_status,

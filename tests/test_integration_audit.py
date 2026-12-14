@@ -11,6 +11,9 @@ from src.detection.message_detector import detect_message
 from src.email_security.email_recommender import recommend_email
 from src.email_security.gmail_oauth import READONLY_SCOPE
 from src.email_security import gmail_oauth
+import src.detection.url_detector as url_detector
+import src.detection.message_detector as message_detector
+import src.email_security.email_detector as email_detector
 import src.agent.groq_explainer as groq
 
 
@@ -89,6 +92,51 @@ def test_existing_url_and_message_detectors_return_shapes():
         assert "prediction" in result
         assert "risk_score" in result
         assert isinstance(result["indicators"], list)
+
+
+def test_workflow_starts_when_url_model_is_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(url_detector, "MODEL_PATH", tmp_path / "missing-url-model.pkl")
+    url_detector._reset_model_cache_for_tests()
+    with patch.object(groq, "generate_explanation", return_value="Test explanation"):
+        result = run_agent("https://www.google.com")
+    assert result["detection"]["prediction"] == "UNAVAILABLE"
+    assert result["detection"]["risk_score"] is None
+    assert message_detector.detect_message("Hello, how are you?")["prediction"] in {
+        "LIKELY LEGITIMATE",
+        "NEEDS REVIEW",
+    }
+    url_detector._reset_model_cache_for_tests()
+
+
+def test_workflow_starts_when_message_model_is_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(message_detector, "MODEL_PATH", tmp_path / "missing-message-model.joblib")
+    message_detector._reset_message_model_cache_for_tests()
+    with patch.object(groq, "generate_explanation", return_value="Test explanation"):
+        result = run_agent("Hello, how are you?")
+    assert result["detection"]["prediction"] == "NEEDS REVIEW"
+    assert result["detection"]["ml_model_status"] == "missing"
+    assert detect_url("https://www.google.com")["prediction"] in {
+        "LEGITIMATE",
+        "PHISHING",
+        "UNAVAILABLE",
+    }
+    message_detector._reset_message_model_cache_for_tests()
+
+
+def test_workflow_starts_when_email_model_is_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(email_detector, "MODEL_PATH", tmp_path / "missing-email-model.joblib")
+    email_detector._ARTIFACT_CACHE.clear()
+    raw = (SAMPLES / "sample_legitimate_SYNTHETIC.eml").read_text(encoding="utf-8")
+    with patch.object(groq, "generate_explanation", return_value="Test explanation"):
+        result = run_agent(raw)
+    detection = result["detection"]
+    assert detection["label"] == "NEEDS REVIEW"
+    assert detection["text_model_status"] == "unavailable"
+    assert detection["reply_recommendation"]["decision"] == "REVIEW"
+    assert detect_message("Hello, how are you?")["prediction"] in {
+        "LIKELY LEGITIMATE",
+        "NEEDS REVIEW",
+    }
 
 
 if __name__ == "__main__":

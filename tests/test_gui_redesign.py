@@ -62,6 +62,14 @@ def test_dark_theme_is_removed():
     assert "#22d3ee" not in source
 
 
+def test_gui_unavailable_predictions_are_not_mapped_to_safe():
+    namespace = load_app_module()
+    source = APP_FILE.read_text(encoding="utf-8")
+    assert source.count('name = "UNAVAILABLE"') >= 2
+    assert 'score_text = "Risk not available"' in source
+    assert namespace["result_color"]("UNAVAILABLE") == namespace["ORANGE"]
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items()) if name.startswith("test_") and callable(fn)]
     failed = 0

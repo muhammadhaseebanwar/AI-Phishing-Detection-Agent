@@ -57,3 +57,4 @@ zstandard==0.25.0
 google-auth-oauthlib>=1.2.2
 google-api-python-client>=2.187.0
 pytest>=8.4.0
+datasets>=3.0.0

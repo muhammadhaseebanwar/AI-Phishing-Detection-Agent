@@ -251,6 +251,38 @@ def test_detector_includes_reply_recommendation():
     assert r["reply_recommendation"]["decision"] == "REVIEW"
 
 
+def test_missing_email_text_model_is_review_and_preserves_evidence(monkeypatch, tmp_path):
+    monkeypatch.setattr(ed, "MODEL_PATH", tmp_path / "missing-email-model.joblib")
+    ed._ARTIFACT_CACHE.clear()
+    p = clean_email(
+        reply_to_address="b@other.org",
+        reply_to_domain="other.org",
+    )
+    r = ed.detect_email(p, url_checker=None)
+    assert r["label"] == "NEEDS REVIEW"
+    assert r["text_label"] == "NEEDS REVIEW"
+    assert r["text_model_status"] == "unavailable"
+    assert r["text_probabilities"] is None
+    assert r["reply_recommendation"]["decision"] == "REVIEW"
+    assert r["evidence"]["medium"] > 0
+    assert any("text model unavailable" in line.lower() for line in r["indicators"])
+
+
+def test_missing_email_text_model_is_review_despite_strong_evidence(monkeypatch, tmp_path):
+    monkeypatch.setattr(ed, "MODEL_PATH", tmp_path / "missing-email-model.joblib")
+    ed._ARTIFACT_CACHE.clear()
+    p = clean_email(
+        from_name="PayPal Support",
+        from_address="x@gmail.com",
+        from_domain="gmail.com",
+    )
+    r = ed.detect_email(p, url_checker=None)
+    assert r["label"] == "NEEDS REVIEW"
+    assert r["reason"] == "text_model_unavailable"
+    assert r["text_model_status"] == "unavailable"
+    assert r["reply_recommendation"]["decision"] == "REVIEW"
+
+
 def test_real_model_loads_and_gives_probabilities():
     if not ed.MODEL_PATH.exists():
         print("     (skipped: {} not found)".format(ed.MODEL_PATH.name))

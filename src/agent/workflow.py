@@ -12,11 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from langgraph.graph import StateGraph, END
 
-from src.detection.url_detector import detect_url
-from src.detection.message_detector import detect_message
 from src.agent.groq_explainer import generate_explanation
-from src.email_security.email_parser import parse_email_bytes
-from src.email_security.email_detector import detect_email
 
 
 class AgentState(TypedDict):
@@ -130,6 +126,8 @@ def route_analysis(state: AgentState):
 
 def analyze_url(state: AgentState):
 
+    from src.detection.url_detector import detect_url
+
     result = detect_url(state["input_text"])
 
     if not isinstance(result, dict):
@@ -139,11 +137,15 @@ def analyze_url(state: AgentState):
         "url_result": result,
         "tool_trace": state["tool_trace"] + [
             "URL detector executed successfully"
+            if result.get("prediction") != "UNAVAILABLE"
+            else "URL model unavailable"
         ]
     }
 
 
 def analyze_message(state: AgentState):
+
+    from src.detection.message_detector import detect_message
 
     result = detect_message(state["input_text"])
 
@@ -163,6 +165,9 @@ def analyze_message(state: AgentState):
     trace = [
         "Message detector executed successfully"
     ]
+
+    if result.get("ml_model_status") in ("missing", "incompatible", "unavailable"):
+        trace.append("Message ML model unavailable")
 
     if result.get("urls"):
         trace.append(
@@ -192,6 +197,9 @@ def analyze_message(state: AgentState):
 
 def analyze_email(state: AgentState):
 
+    from src.email_security.email_parser import parse_email_bytes
+    from src.email_security.email_detector import detect_email
+
     raw = state["input_text"].encode("utf-8", errors="replace")
     parsed = parse_email_bytes(raw)
     result = detect_email(parsed)
@@ -202,12 +210,22 @@ def analyze_email(state: AgentState):
 
     return {
         "email_result": result,
-        "tool_trace": state["tool_trace"] + [
-            "Email parser executed successfully",
-            "Email evidence analysis completed",
-            "Calibrated email text model and URL checks completed",
-            "YES / NO / REVIEW reply recommendation generated"
-        ]
+        "tool_trace": state["tool_trace"] + (
+            [
+                "Email parser executed successfully",
+                "Email evidence analysis completed",
+                "Email text model unavailable",
+                "Available URL checks completed",
+                "NEEDS REVIEW reply recommendation generated",
+            ]
+            if result.get("text_model_status") == "unavailable"
+            else [
+                "Email parser executed successfully",
+                "Email evidence analysis completed",
+                "Calibrated email text model and URL checks completed",
+                "YES / NO / REVIEW reply recommendation generated",
+            ]
+        )
     }
 
 

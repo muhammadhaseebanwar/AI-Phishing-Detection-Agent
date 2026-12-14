@@ -19,8 +19,11 @@ def test_record_and_load_pending_correction():
             "YES",
             evidence={"user": "confirmed legitimate"},
             store_path=store,
+            original_risk_score=72.5,
         )
         assert record["status"] == "pending"
+        assert record["original_risk_score"] == 72.5
+        assert record["created_at"]
         assert cs.stats(store)["pending"] == 1
         rows = cs.load(store)
         assert rows[0]["corrected_label"] == "YES"
@@ -39,7 +42,14 @@ def test_approval_required_before_export():
     with tempfile.TemporaryDirectory() as directory:
         store = Path(directory) / "corrections.json"
         output = Path(directory) / "approved.csv"
-        record = cs.record_correction("Pay me now", "message", "safe", "NO", store_path=store)
+        record = cs.record_correction(
+            "Pay me now",
+            "message",
+            "safe",
+            "NO",
+            store_path=store,
+            original_risk_score=88.2,
+        )
 
         assert cs.export_approved_csv(output, store) == 0
         cs.set_status(record["id"], "approved", store, approved_by="test")
@@ -47,8 +57,15 @@ def test_approval_required_before_export():
 
         with output.open("r", encoding="utf-8-sig", newline="") as handle:
             rows = list(csv.reader(handle))
-        assert rows[0] == ["input_type", "input", "corrected_label", "original_prediction", "approved_at"]
-        assert rows[1][0:4] == ["message", "Pay me now", "NO", "safe"]
+        assert rows[0] == [
+            "input_type",
+            "input",
+            "corrected_label",
+            "original_prediction",
+            "original_risk_score",
+            "approved_at",
+        ]
+        assert rows[1][0:5] == ["message", "Pay me now", "NO", "safe", "88.2"]
 
 
 def test_invalid_correction_label_is_rejected():

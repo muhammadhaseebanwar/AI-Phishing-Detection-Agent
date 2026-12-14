@@ -48,7 +48,7 @@ def save(records, store_path=None):
 
 
 def record_correction(input_text, input_type, original_prediction, corrected_label,
-                      evidence=None, store_path=None):
+                      evidence=None, store_path=None, original_risk_score=None):
     if not isinstance(input_text, str) or not input_text.strip():
         raise ValueError("Corrected input text is required.")
     if not isinstance(input_type, str) or not input_type.strip():
@@ -66,6 +66,7 @@ def record_correction(input_text, input_type, original_prediction, corrected_lab
         "input_type": input_type,
         "input": input_text.strip(),
         "original_prediction": original_prediction,
+        "original_risk_score": original_risk_score,
         "corrected_label": corrected_label,
         "evidence": evidence or {},
         "approved_at": None,
@@ -78,6 +79,7 @@ def record_correction(input_text, input_type, original_prediction, corrected_lab
         if existing is not None:
             existing["status"] = "pending"
             existing["original_prediction"] = original_prediction
+            existing["original_risk_score"] = original_risk_score
             existing["corrected_label"] = corrected_label
             existing["evidence"] = evidence or {}
             existing["updated_at"] = now_iso()
@@ -124,13 +126,21 @@ def export_approved_csv(output_path, store_path=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["input_type", "input", "corrected_label", "original_prediction", "approved_at"])
+        writer.writerow([
+            "input_type",
+            "input",
+            "corrected_label",
+            "original_prediction",
+            "original_risk_score",
+            "approved_at",
+        ])
         for row in records:
             writer.writerow([
                 row.get("input_type"),
                 row.get("input"),
                 row.get("corrected_label"),
                 row.get("original_prediction"),
+                row.get("original_risk_score"),
                 row.get("approved_at"),
             ])
     return len(records)
